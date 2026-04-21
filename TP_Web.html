@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client HTTP Minimaliste</title>
+    <style>
+        body { 
+            padding: 20px; 
+            background-color: #f4f4f9; 
+        }
+        
+        
+        .container { 
+            max-width: 800px; 
+            background: white; padding: 20px; 
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        
+    
+        .row { 
+            display: flex; 
+            align-items: flex-end; 
+            gap: 10px; 
+            margin-bottom: 15px; 
+            flex-wrap: wrap; 
+        }
+        
+        label { 
+            font-weight: bold; 
+            display: block; 
+            margin-bottom: 5px; 
+            color: #333; 
+        }
+        
+        input, textarea { 
+            padding: 10px; 
+            border: 2px solid #ccc; 
+            border-radius: 4px; 
+            font-size: 14px; 
+        }
+
+        .method-box { 
+            width: 80px;
+        }
+        .url-box { 
+            flex-grow: 1; 
+        }
+        
+        button { 
+            padding: 10px 20px;  
+            background-color: #23ace2; 
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+      
+        
+        .header-row { 
+            display: flex; 
+            gap: 5px; 
+            margin-bottom: 5px; 
+            width: 100%; 
+        }
+        .header-row input { 
+            flex: 1; 
+        }
+        .btn-add { 
+            background-color: #28a745; 
+            margin-top: 5px; 
+        }
+
+        .large-box { 
+            width: 100%; 
+            min-height: 80px; 
+            font-family: monospace; 
+        }
+        
+        #responseArea { 
+            border: 2px solid #666; 
+            background: #fafafa; 
+            padding: 15px; 
+            min-height: 150px; 
+            white-space: pre-wrap; 
+            font-family: monospace;
+            margin-top: 10px;
+        }
+
+        h2 { 
+            border-bottom: 2px solid #eee; 
+            padding-bottom: 10px; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Client HTTP</h2>
+
+    <div class="row">
+        <div>
+            <label>Méthode</label>
+            <input type="text" id="method" value="GET" class="method-box">
+        </div>
+        <div style="flex-grow: 1;">
+            <label>URL</label>
+            <input type="text" id="url" class="url-box">
+        </div>
+        <button id="sendBtn">Envoyer</button>
+    </div>
+
+    <div class="row">
+        <div style="width: 100%;">
+            <label>Headers</label>
+            <div id="headersContainer">
+            </div>
+            <button id="addHeaderBtn" class="btn-add">Ajouter</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <label style="width: 100%;">Body</label>
+        <textarea id="body" class="large-box" rows="4"></textarea>
+    </div>
+
+    <div class="row">
+        <label style="width: 100%;">Réponse du Serveur</label>
+        <div id="responseArea">En attente de requête...</div>
+    </div>
+</div>
+
+<script>
+    const headersContainer = document.getElementById('headersContainer');
+    
+    function addHeaderInput() {
+        const div = document.createElement('div');
+        div.className = 'header-row';
+        div.innerHTML = `
+            <input type="text" placeholder="Clé " class="header-key">
+            <input type="text" placeholder="Valeur" class="header-val">
+        `;
+        headersContainer.appendChild(div);
+    }
+
+    addHeaderInput();
+    
+    document.getElementById('addHeaderBtn').addEventListener('click', addHeaderInput);
+
+
+    document.getElementById('sendBtn').addEventListener('click', async () => {
+        const method = document.getElementById('method').value.toUpperCase();
+        const url = document.getElementById('url').value;
+        const bodyContent = document.getElementById('body').value;
+        const responseArea = document.getElementById('responseArea');
+
+        if (!url) {
+            responseArea.textContent = " Erreur : L'URL est vide !";
+            responseArea.style.borderColor = "red";
+            return;
+        }
+
+        const headers = {};
+        document.querySelectorAll('.header-row').forEach(row => {
+            const key = row.querySelector('.header-key').value.trim();
+            const val = row.querySelector('.header-val').value.trim();
+            if (key) headers[key] = val;
+        });
+
+        const options = {
+            method: method,
+            headers: headers
+        };
+
+    
+        if (method !== 'GET' && method !== 'HEAD' && bodyContent) {
+            options.body = bodyContent;
+        }
+
+        responseArea.textContent = " Envoi en cours...";
+        responseArea.style.borderColor = "#666";
+
+        try {
+            
+            const res = await fetch(url, options);
+
+            
+            let responseHeadersStr = "";
+            res.headers.forEach((val, key) => {
+                responseHeadersStr += `  ${key}: ${val}\n`;
+            });
+
+            const responseText = await res.text();
+
+            responseArea.innerHTML = `
+<strong>Statut :</strong> ${res.status} ${res.statusText}
+
+<strong>Headers de réponse :</strong>
+${responseHeadersStr}
+<strong> Corps :</strong>
+${responseText}
+            `;
+            responseArea.style.borderColor = "green";
+
+        } catch (error) {
+            responseArea.textContent = ` Erreur : ${error.message}`;
+            responseArea.style.borderColor = "red";
+            
+            if (error.message.includes('Failed to fetch')) {
+                responseArea.innerHTML += `\n\n Note : Si tu testes sur ton navigateur, l'erreur peut venir des règles de sécurité CORS. Essaie avec une API publique comme jsonplaceholder.`;
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
